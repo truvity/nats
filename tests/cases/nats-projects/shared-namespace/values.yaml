@@ -1,0 +1,14 @@
+# Several deployments sharing one namespace, each with an account of its
+# own: the namespace's own row, and two rows that live in it under their
+# own ServiceAccount and token Secret.
+servers: ["nats://nats.nats.svc.cluster.example:4222"]
+projects:
+  - name: shop
+  - name: shop-preview-a
+    namespace: shop
+    serviceAccount: nack-preview-a
+    tokenSecret: nack-preview-a-nats-token
+  - name: shop-preview-b
+    namespace: shop
+    serviceAccount: nack-preview-b
+    tokenSecret: nack-preview-b-nats-token

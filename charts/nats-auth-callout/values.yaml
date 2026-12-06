@@ -27,6 +27,19 @@ issuerSecret:
 # Namespaces mapping 1:1 to NATS accounts.
 projectAccounts: []
 
+# ServiceAccounts mapped to an account of their own, ahead of the
+# namespace rule: several deployments sharing one namespace each get an
+# account. A ServiceAccount not listed keeps its namespace's account.
+# Every account named here must be in the broker's accounts block, and
+# must NOT be in projectAccounts (that would hand a namespace of the same
+# name the same account; the responder refuses to start).
+#
+#   serviceAccountAccounts:
+#     - namespace: shop
+#       serviceAccount: shop-preview-a
+#       account: shop-preview-a
+serviceAccountAccounts: []
+
 # SA tokens must be projected with one of these audiences. Include the
 # API server's own audience if long-lived controller-minted tokens
 # must authenticate (their audience is the apiserver URL, not

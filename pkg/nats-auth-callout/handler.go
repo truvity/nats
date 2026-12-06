@@ -142,7 +142,7 @@ func (h *Handler) authorize(ctx context.Context, req *jwt.AuthorizationRequestCl
 		return "", denyReason
 	}
 
-	account, err := AccountForNamespace(namespace, h.cfg.ProjectAccounts)
+	account, err := AccountForServiceAccount(namespace, name, h.cfg.ServiceAccountAccounts, h.cfg.ProjectAccounts)
 	if err != nil {
 		return "", h.deny(ctx, namespace, name, err.Error())
 	}

@@ -84,3 +84,73 @@ func TestNewConfigFromEnvCredentialsArePairValidated(t *testing.T) {
 		}
 	})
 }
+
+func TestNewConfigFromEnvServiceAccountAccounts(t *testing.T) {
+	setValidEnv(t)
+	t.Setenv(envServiceAccountAccounts, " my-namespace/app-alpha=my-namespace-alpha , my-namespace/app-bravo=my-namespace-bravo,my-namespace/app=my-namespace")
+
+	cfg, err := NewConfigFromEnv()
+	if err != nil {
+		t.Fatalf("NewConfigFromEnv failed: %v", err)
+	}
+
+	want := map[string]string{
+		"my-namespace/app-alpha": "my-namespace-alpha",
+		"my-namespace/app-bravo": "my-namespace-bravo",
+		"my-namespace/app":       "my-namespace",
+	}
+	if len(cfg.ServiceAccountAccounts) != len(want) {
+		t.Fatalf("ServiceAccountAccounts = %v, want %v", cfg.ServiceAccountAccounts, want)
+	}
+
+	for k, v := range want {
+		if cfg.ServiceAccountAccounts[k] != v {
+			t.Errorf("ServiceAccountAccounts[%q] = %q, want %q", k, cfg.ServiceAccountAccounts[k], v)
+		}
+	}
+}
+
+func TestNewConfigFromEnvServiceAccountAccountsUnsetIsEmpty(t *testing.T) {
+	setValidEnv(t)
+
+	cfg, err := NewConfigFromEnv()
+	if err != nil {
+		t.Fatalf("NewConfigFromEnv failed: %v", err)
+	}
+
+	if len(cfg.ServiceAccountAccounts) != 0 {
+		t.Errorf("ServiceAccountAccounts = %v, want empty", cfg.ServiceAccountAccounts)
+	}
+}
+
+func TestNewConfigFromEnvServiceAccountAccountsRefused(t *testing.T) {
+	for name, value := range map[string]string{
+		"no account":                          "my-namespace/app",
+		"empty account":                       "my-namespace/app=",
+		"no serviceaccount":                   "my-namespace=acct",
+		"empty namespace":                     "/app=acct",
+		"empty serviceaccount":                "my-namespace/=acct",
+		"extra slash":                         "my-namespace/app/x=acct",
+		"space in key":                        "my namespace/app=acct",
+		"subject characters in account":       "my-namespace/app=a.b",
+		"wildcard account":                    "my-namespace/app=>",
+		"system account":                      "my-namespace/app=$SYS",
+		"callout account":                     "my-namespace/app=AUTH",
+		"listed twice":                        "my-namespace/app=a1,my-namespace/app=a2",
+		"another project's account":           "my-namespace/app=billing",
+		"an employee namespace's account":     "my-namespace/app=emp-someone",
+		"a ci namespace's account":            "my-namespace/app=ci-org-repo",
+		"one account from two namespaces":     "my-namespace/app=lane-a,billing/app=lane-a",
+		"legacy ci namespace's account":       "my-namespace/app=ci",
+		"other namespace into my namespace's": "billing/app=my-namespace",
+	} {
+		t.Run(name, func(t *testing.T) {
+			setValidEnv(t)
+			t.Setenv(envServiceAccountAccounts, value)
+
+			if _, err := NewConfigFromEnv(); err == nil || !strings.Contains(err.Error(), envServiceAccountAccounts) {
+				t.Fatalf("%q: want a %s error, got %v", value, envServiceAccountAccounts, err)
+			}
+		})
+	}
+}

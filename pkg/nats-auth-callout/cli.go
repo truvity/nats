@@ -121,6 +121,7 @@ func run(args []string, version, gitCommit string, newReviewer func() (TokenRevi
 		slog.String("commit", gitCommit),
 		slog.String("nats_url", redactedURL(cfg.URL)),
 		slog.Int("project_accounts", len(cfg.ProjectAccounts)),
+		slog.Int("service_account_accounts", len(cfg.ServiceAccountAccounts)),
 	)
 
 	login, err := loginOption(cfg)

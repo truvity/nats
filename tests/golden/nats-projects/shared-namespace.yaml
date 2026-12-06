@@ -1,0 +1,137 @@
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nack
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nack-preview-a
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nack-preview-b
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nack-nats-token
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    kubernetes.io/service-account.name: nack
+type: kubernetes.io/service-account-token
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nack-preview-a-nats-token
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    kubernetes.io/service-account.name: nack-preview-a
+type: kubernetes.io/service-account-token
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nack-preview-b-nats-token
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    kubernetes.io/service-account.name: nack-preview-b
+type: kubernetes.io/service-account-token
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: jetstream.nats.io/v1beta2
+kind: Account
+metadata:
+  name: shop
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  name: shop
+  servers:
+    - nats://nats.nats.svc.cluster.example:4222
+  token:
+    secret:
+      name: nack-nats-token
+    token: token
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: jetstream.nats.io/v1beta2
+kind: Account
+metadata:
+  name: shop-preview-a
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  name: shop-preview-a
+  servers:
+    - nats://nats.nats.svc.cluster.example:4222
+  token:
+    secret:
+      name: nack-preview-a-nats-token
+    token: token
+
+---
+# Source: nats-projects/templates/accounts.yaml
+apiVersion: jetstream.nats.io/v1beta2
+kind: Account
+metadata:
+  name: shop-preview-b
+  namespace: shop
+  labels:
+    app.kubernetes.io/name: nack
+    app.kubernetes.io/part-of: nats
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  name: shop-preview-b
+  servers:
+    - nats://nats.nats.svc.cluster.example:4222
+  token:
+    secret:
+      name: nack-preview-b-nats-token
+    token: token

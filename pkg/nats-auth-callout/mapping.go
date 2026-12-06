@@ -76,3 +76,20 @@ func AccountForNamespace(namespace string, projectAccounts map[string]struct{}) 
 
 	return "", fmt.Errorf("namespace %q has no NATS account mapping", namespace)
 }
+
+// AccountForServiceAccount is the full rule the handler applies: a
+// ServiceAccount listed in serviceAccountAccounts (keyed
+// "<namespace>/<serviceaccount>") maps to the account it names; every
+// other ServiceAccount falls through to AccountForNamespace. An empty
+// serviceAccountAccounts is exactly the namespace rule.
+func AccountForServiceAccount(
+	namespace, name string,
+	serviceAccountAccounts map[string]string,
+	projectAccounts map[string]struct{},
+) (string, error) {
+	if account, ok := serviceAccountAccounts[namespace+"/"+name]; ok {
+		return account, nil
+	}
+
+	return AccountForNamespace(namespace, projectAccounts)
+}
