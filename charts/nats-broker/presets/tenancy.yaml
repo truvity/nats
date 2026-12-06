@@ -16,6 +16,8 @@
 #     Each name gets a JetStream-enabled account of that name: the
 #     callout's AccountForNamespace rule (a namespace and its account are
 #     the same name), so the list is the callout's `projectAccounts` too.
+#     An account the callout maps a ServiceAccount to
+#     (`serviceAccountAccounts`) is listed here and NOT in `projectAccounts`.
 #   identities:                       # optional: client-certificate users
 #     - account: <one of accounts>
 #       spiffeId: spiffe://<trust domain>/ns/<ns>/sa/<sa>

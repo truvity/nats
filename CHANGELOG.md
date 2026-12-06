@@ -5,6 +5,10 @@ heading here is a patch cut automatically for dependency bumps alone; its
 GitHub Release lists them. The chart and the image are released together
 at every version.
 
+## v1.10.0
+
+- **Several accounts in one namespace.** The auth callout gains `serviceAccountAccounts` (`NATS_SERVICE_ACCOUNT_ACCOUNTS`, `<namespace>/<serviceaccount>=<account>`): a listed ServiceAccount maps to the account it names, ahead of the namespace rule, so several deployments sharing one namespace can each have an account of their own; every other ServiceAccount keeps its namespace's account. The responder refuses to start on an entry that names `AUTH`, an account the namespace rule gives to a different namespace, or an account also named by another namespace's entries. `nats-projects` rows gain `namespace`, `serviceAccount` and `tokenSecret` (each defaulting to today's value), so a row can put an account of another name into a shared namespace; two rows of one namespace sharing a ServiceAccount or token Secret fail the render. Both are opt-in: an existing values file renders byte-for-byte the same.
+
 ## v1.9.3
 
 - Dependency updates.

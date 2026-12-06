@@ -234,3 +234,12 @@ every project of a cluster. Give the broker's tenancy preset
 Accounts carry `Prune=false,Delete=false` (`protectAccounts`), so the
 Application can prune the rest.
 
+Several deployments that share one namespace can each have an account of
+their own: a row names the account and, in `namespace`, the namespace it
+lives in, with a `serviceAccount` and `tokenSecret` of its own (the render
+fails when two rows of one namespace share either). The callout maps that
+ServiceAccount, and each workload ServiceAccount of the deployment, to the
+account with `serviceAccountAccounts`; the broker's
+`global.tenancy.accounts` lists the account, the callout's
+`projectAccounts` does not (it lists namespaces).
+

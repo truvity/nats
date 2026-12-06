@@ -14,6 +14,7 @@ on one broker, no NATS credentials to distribute.
 | `NATS_AUTH_USER` / `NATS_AUTH_PASSWORD` | no       | optional user/password override for the service's own broker login (set both or neither) |
 | `NATS_ISSUER_SEED`                      | yes      | account nkey seed (`SA...`) signing responses; must match `auth_callout.issuer`          |
 | `NATS_PROJECT_ACCOUNTS`                 | no       | comma-separated namespaces mapped 1:1 to accounts (e.g. `my-namespace,billing`)         |
+| `NATS_SERVICE_ACCOUNT_ACCOUNTS`         | no       | comma-separated `<namespace>/<serviceaccount>=<account>`, matched before the namespace rule |
 | `NATS_TOKEN_AUDIENCE`                   | yes      | comma-separated TokenReview audiences the SA tokens must carry                           |
 | `NATS_HEALTH_ADDR`                      | no       | `/healthz` + `/readyz` listen address (default `:8080`)                                  |
 
@@ -40,7 +41,9 @@ name: a namespace listed in `NATS_PROJECT_ACCOUNTS`, `emp-<slug>` (non-empty slu
 (legacy, transitional) → account of the same name; anything else is rejected (including a bare
 `emp-` prefix and a `ci-` namespace with only one part). The broker's accounts block and any
 per-namespace account resource a deploy tool keeps render from the same list, so every layer
-follows one rule. Issued users get allow-all pub/sub inside their account, expiry = SA-token
+follows one rule. A ServiceAccount listed in `NATS_SERVICE_ACCOUNT_ACCOUNTS` is matched first and
+maps to the account it names, so several deployments sharing one namespace can each have an
+account; see `docs/reference.md`. Issued users get allow-all pub/sub inside their account, expiry = SA-token
 expiry capped at 1h. One structured log line per decision; tokens are never logged.
 
 ## Resilience

@@ -1,0 +1,15 @@
+# Several deployments sharing one namespace, each with an account of its
+# own: the listed ServiceAccounts map to their accounts, every other
+# ServiceAccount in the namespace keeps the namespace's account.
+natsURL: nats://nats.example.internal:4222
+projectAccounts: [shop]
+serviceAccountAccounts:
+  - namespace: shop
+    serviceAccount: shop-preview-a
+    account: shop-preview-a
+  - namespace: shop
+    serviceAccount: nack-preview-a
+    account: shop-preview-a
+  - namespace: shop
+    serviceAccount: shop-preview-b
+    account: shop-preview-b

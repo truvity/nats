@@ -42,6 +42,18 @@ spec:
                   key: {{ .Values.issuerSecret.key }}
             - name: NATS_PROJECT_ACCOUNTS
               value: {{ join "," .Values.projectAccounts | quote }}
+            {{- with .Values.serviceAccountAccounts }}
+            {{- $seen := dict }}
+            {{- $entries := list }}
+            {{- range . }}
+            {{- $key := printf "%s/%s" .namespace .serviceAccount }}
+            {{- if hasKey $seen $key }}{{ fail (printf "serviceAccountAccounts: %s is listed twice" $key) }}{{ end }}
+            {{- $_ := set $seen $key true }}
+            {{- $entries = append $entries (printf "%s=%s" $key .account) }}
+            {{- end }}
+            - name: NATS_SERVICE_ACCOUNT_ACCOUNTS
+              value: {{ join "," $entries | quote }}
+            {{- end }}
             - name: NATS_TOKEN_AUDIENCE
               value: {{ join "," .Values.tokenAudiences | quote }}
           ports:

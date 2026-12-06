@@ -14,12 +14,17 @@
 //   - namespace "ci-<org>-<repo>" (both non-empty)     → account = namespace
 //   - namespace exactly "ci" (legacy, transitional)    → account = namespace
 //   - anything else                                    → rejected
+//
+// A ServiceAccount listed in NATS_SERVICE_ACCOUNT_ACCOUNTS is matched
+// before the namespace rule and maps to the account it names, so several
+// deployments sharing one namespace can each have an account of their own.
 package natsauthcallout
 
 import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/nats-io/nkeys"
@@ -42,6 +47,12 @@ const (
 	// envProjectAccounts is the comma-separated allowed-projects list;
 	// each listed namespace maps to the NATS account of the same name.
 	envProjectAccounts = "NATS_PROJECT_ACCOUNTS"
+	// envServiceAccountAccounts is the comma-separated list of
+	// "<namespace>/<serviceaccount>=<account>" entries: a client
+	// authenticated as that ServiceAccount maps to that account, ahead of
+	// the namespace rule. Lets several deployments that share one
+	// namespace each have an account of their own.
+	envServiceAccountAccounts = "NATS_SERVICE_ACCOUNT_ACCOUNTS"
 	// envTokenAudience is the comma-separated TokenReview audience list
 	// (required). Kubernetes interprets an EMPTY audiences list as
 	// "validate against the API server's own audiences" — not "no
@@ -80,6 +91,12 @@ type (
 		// account of the same name. Env: NATS_PROJECT_ACCOUNTS (comma-sep).
 		ProjectAccounts map[string]struct{}
 
+		// ServiceAccountAccounts maps "<namespace>/<serviceaccount>" to
+		// the NATS account a client authenticated as that ServiceAccount
+		// lands in, ahead of the namespace rule.
+		// Env: NATS_SERVICE_ACCOUNT_ACCOUNTS (comma-sep "ns/sa=account").
+		ServiceAccountAccounts map[string]string
+
 		// Audiences restricts TokenReview to these audiences (required —
 		// see envTokenAudience). Env: NATS_TOKEN_AUDIENCE (comma-sep).
 		Audiences []string
@@ -101,6 +118,13 @@ func NewConfigFromEnv() (*Config, error) {
 		Audiences:       parseList(os.Getenv(envTokenAudience)),
 		HealthAddr:      envOrDefault(envHealthAddr, defaultHealthAddr),
 	}
+
+	saAccounts, err := parseServiceAccountAccounts(os.Getenv(envServiceAccountAccounts), cfg.ProjectAccounts)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg.ServiceAccountAccounts = saAccounts
 
 	if (cfg.User == "") != (cfg.Password == "") {
 		return nil, fmt.Errorf("%s and %s must be set together or not at all", envUser, envPassword)
@@ -136,6 +160,74 @@ func (c *Config) IssuerKeyPair() (nkeys.KeyPair, error) {
 	}
 
 	return kp, nil
+}
+
+// accountNamePattern is what an account named by a ServiceAccount entry
+// may look like: the characters a namespace or a dash-joined namespace and
+// suffix uses. No '.', '*', '>' or whitespace (subject syntax), no '$'
+// (system accounts).
+var accountNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
+
+// calloutAccount is the account the responder itself lives in; no client
+// may be placed there (it would see every authorization request).
+const calloutAccount = "AUTH"
+
+// parseServiceAccountAccounts parses NATS_SERVICE_ACCOUNT_ACCOUNTS. Every
+// entry is "<namespace>/<serviceaccount>=<account>". Refused, so that a
+// mistake stops the start instead of placing a client in the wrong account:
+//   - a malformed entry, or an account name outside accountNamePattern;
+//   - the callout's own account;
+//   - the same ServiceAccount listed twice;
+//   - an account that the namespace rule gives to a DIFFERENT namespace
+//     (an entry may not reach into another tenant's account);
+//   - one account named by entries of two different namespaces (an
+//     account an entry creates belongs to one namespace).
+func parseServiceAccountAccounts(raw string, projectAccounts map[string]struct{}) (map[string]string, error) {
+	out := map[string]string{}
+	owner := map[string]string{} // account -> the namespace whose entries name it
+
+	for _, entry := range parseList(raw) {
+		key, account, ok := strings.Cut(entry, "=")
+		key, account = strings.TrimSpace(key), strings.TrimSpace(account)
+
+		namespace, name, split := strings.Cut(key, "/")
+		if !ok || !split || namespace == "" || name == "" || account == "" ||
+			strings.ContainsAny(key, " \t=") || strings.Contains(name, "/") {
+			return nil, fmt.Errorf("%s: entry %q is not <namespace>/<serviceaccount>=<account>",
+				envServiceAccountAccounts, entry)
+		}
+
+		if !accountNamePattern.MatchString(account) {
+			return nil, fmt.Errorf("%s: entry %q: account %q is not a valid account name",
+				envServiceAccountAccounts, entry, account)
+		}
+
+		if account == calloutAccount {
+			return nil, fmt.Errorf("%s: entry %q: account %s is the callout's own account",
+				envServiceAccountAccounts, entry, calloutAccount)
+		}
+
+		if _, dup := out[key]; dup {
+			return nil, fmt.Errorf("%s: serviceaccount %s is listed twice", envServiceAccountAccounts, key)
+		}
+
+		if account != namespace {
+			if _, err := AccountForNamespace(account, projectAccounts); err == nil {
+				return nil, fmt.Errorf("%s: entry %q: account %q belongs to namespace %q",
+					envServiceAccountAccounts, entry, account, account)
+			}
+		}
+
+		if prev, seen := owner[account]; seen && prev != namespace {
+			return nil, fmt.Errorf("%s: account %q is named by serviceaccounts of two namespaces, %q and %q",
+				envServiceAccountAccounts, account, prev, namespace)
+		}
+
+		owner[account] = namespace
+		out[key] = account
+	}
+
+	return out, nil
 }
 
 // parseList splits a comma-separated list, trimming blanks.

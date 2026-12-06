@@ -139,3 +139,55 @@ func TestAccountForNamespaceNoProjects(t *testing.T) {
 		t.Errorf("AccountForNamespace(emp-example, nil) = (%q, %v), want (emp-example, nil)", account, err)
 	}
 }
+
+func TestAccountForServiceAccount(t *testing.T) {
+	projects := map[string]struct{}{"shared": {}}
+	saAccounts := map[string]string{
+		"shared/app-alpha": "shared-alpha",
+		"shared/app-bravo": "shared-bravo",
+	}
+
+	tests := []struct {
+		name, namespace, serviceAccount, wantAccount string
+		wantErr                                      bool
+	}{
+		{name: "listed serviceaccount maps to its account", namespace: "shared", serviceAccount: "app-alpha", wantAccount: "shared-alpha"},
+		{name: "second listed serviceaccount maps to its own", namespace: "shared", serviceAccount: "app-bravo", wantAccount: "shared-bravo"},
+		{name: "unlisted serviceaccount falls back to the namespace", namespace: "shared", serviceAccount: "app", wantAccount: "shared"},
+		{name: "same name in another namespace is not listed", namespace: "other", serviceAccount: "app-alpha", wantErr: true},
+		{name: "built-in namespace rule still applies", namespace: "emp-example", serviceAccount: "app-alpha", wantAccount: "emp-example"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			account, err := AccountForServiceAccount(tt.namespace, tt.serviceAccount, saAccounts, projects)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("AccountForServiceAccount(%q, %q) = %q, want error", tt.namespace, tt.serviceAccount, account)
+				}
+
+				return
+			}
+
+			if err != nil || account != tt.wantAccount {
+				t.Errorf("AccountForServiceAccount(%q, %q) = (%q, %v), want %q",
+					tt.namespace, tt.serviceAccount, account, err, tt.wantAccount)
+			}
+		})
+	}
+}
+
+// With no ServiceAccount entries the rule is exactly the namespace rule.
+func TestAccountForServiceAccountEmptyIsNamespaceRule(t *testing.T) {
+	projects := map[string]struct{}{"my-namespace": {}}
+
+	for _, ns := range []string{"my-namespace", "emp-example", "ci-org-repo", "ci", "kube-system", "ci-scratch", ""} {
+		got, gotErr := AccountForServiceAccount(ns, "worker", nil, projects)
+		want, wantErr := AccountForNamespace(ns, projects)
+
+		if got != want || (gotErr == nil) != (wantErr == nil) {
+			t.Errorf("namespace %q: AccountForServiceAccount = (%q, %v), AccountForNamespace = (%q, %v)",
+				ns, got, gotErr, want, wantErr)
+		}
+	}
+}

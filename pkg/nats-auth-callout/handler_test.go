@@ -348,3 +348,40 @@ func TestHandleRejectsUndecodableRequest(t *testing.T) {
 		t.Fatal("Handle should fail on an undecodable request payload")
 	}
 }
+
+// A ServiceAccount listed in ServiceAccountAccounts lands in its own
+// account; a neighbour in the same namespace keeps the namespace's.
+func TestHandleMapsListedServiceAccountToItsAccount(t *testing.T) {
+	for _, tc := range []struct{ serviceAccount, wantAccount string }{
+		{"app-alpha", "my-namespace-alpha"},
+		{"worker", "my-namespace"},
+	} {
+		t.Run(tc.serviceAccount, func(t *testing.T) {
+			reviewer := &fakeReviewer{status: authenticatedAs("system:serviceaccount:my-namespace:" + tc.serviceAccount)}
+			env := newTestEnv(t, reviewer)
+			env.handler.cfg.ServiceAccountAccounts = map[string]string{"my-namespace/app-alpha": "my-namespace-alpha"}
+
+			payload := env.authRequest(t, func(req *jwt.AuthorizationRequestClaims) {
+				req.ConnectOptions.Token = saToken(env.now.Add(30 * time.Minute))
+			})
+
+			rc := env.respond(t, payload)
+			if rc.Error != "" {
+				t.Fatalf("expected allow, got error %q", rc.Error)
+			}
+
+			uc, err := jwt.DecodeUserClaims(rc.Jwt)
+			if err != nil {
+				t.Fatalf("decode embedded user jwt: %v", err)
+			}
+
+			if uc.Audience != tc.wantAccount {
+				t.Errorf("user jwt audience = %q, want %q", uc.Audience, tc.wantAccount)
+			}
+
+			if want := "my-namespace/" + tc.serviceAccount; uc.Name != want {
+				t.Errorf("user jwt name = %q, want %q", uc.Name, want)
+			}
+		})
+	}
+}

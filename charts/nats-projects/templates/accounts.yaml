@@ -1,21 +1,35 @@
 {{- /*
 Per row: the ServiceAccount NACK presents, its long-lived token Secret, and the
-NACK Account named after the namespace (the auth callout maps a namespace to
-the account of the same name).
+NACK Account named after the row (by default also its namespace: the auth callout maps a namespace to
+the account of the same name). A row with its own `namespace` puts an account
+of another name into a shared namespace: its ServiceAccount and token Secret
+must then differ from the other rows' in that namespace, and the callout maps
+that ServiceAccount to the account (serviceAccountAccounts).
 */ -}}
 {{- $v := .Values -}}
 {{- $seen := dict -}}
+{{- $seenSA := dict -}}
+{{- $seenSecret := dict -}}
 {{- range $p := $v.projects }}
 {{- if hasKey $seen $p.name }}{{ fail (printf "projects: %s is listed twice" $p.name) }}{{ end }}
 {{- $_ := set $seen $p.name true }}
+{{- $ns := $p.namespace | default $p.name }}
+{{- $sa := $p.serviceAccount | default $v.serviceAccount }}
+{{- $secret := $p.tokenSecret | default $v.tokenSecret }}
+{{- $saKey := printf "%s/%s" $ns $sa }}
+{{- if hasKey $seenSA $saKey }}{{ fail (printf "projects: %s and %s share the ServiceAccount %s; give one its own serviceAccount" (get $seenSA $saKey) $p.name $saKey) }}{{ end }}
+{{- $_ := set $seenSA $saKey $p.name }}
+{{- $secretKey := printf "%s/%s" $ns $secret }}
+{{- if hasKey $seenSecret $secretKey }}{{ fail (printf "projects: %s and %s share the token Secret %s; give one its own tokenSecret" (get $seenSecret $secretKey) $p.name $secretKey) }}{{ end }}
+{{- $_ := set $seenSecret $secretKey $p.name }}
 {{- if not $v.servers }}{{ fail (printf "servers is required: project %s has an account" $p.name) }}{{ end }}
 {{- $labels := mustMergeOverwrite (deepCopy ($v.labels | default dict)) ($p.labels | default dict) }}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: {{ $v.serviceAccount }}
-  namespace: {{ $p.name }}
+  name: {{ $sa }}
+  namespace: {{ $ns }}
   {{- with $labels }}
   labels:
     {{- toYaml . | nindent 4 }}
@@ -28,14 +42,14 @@ metadata:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ $v.tokenSecret }}
-  namespace: {{ $p.name }}
+  name: {{ $secret }}
+  namespace: {{ $ns }}
   {{- with $labels }}
   labels:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   annotations:
-    kubernetes.io/service-account.name: {{ $v.serviceAccount }}
+    kubernetes.io/service-account.name: {{ $sa }}
     {{- if not (kindIs "invalid" $v.syncWave) }}
     argocd.argoproj.io/sync-wave: {{ $v.syncWave | quote }}
     {{- end }}
@@ -45,7 +59,7 @@ apiVersion: jetstream.nats.io/v1beta2
 kind: Account
 metadata:
   name: {{ $p.name }}
-  namespace: {{ $p.name }}
+  namespace: {{ $ns }}
   {{- with $labels }}
   labels:
     {{- toYaml . | nindent 4 }}
@@ -68,6 +82,6 @@ spec:
     {{- toYaml $v.servers | nindent 4 }}
   token:
     secret:
-      name: {{ $v.tokenSecret }}
+      name: {{ $secret }}
     token: {{ $v.tokenKey }}
 {{- end }}

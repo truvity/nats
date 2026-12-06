@@ -1,0 +1,5 @@
+# A namespace is a DNS label.
+servers: ["nats://n:4222"]
+projects:
+  - name: shop-preview-a
+    namespace: Shop_A

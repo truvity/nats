@@ -27,6 +27,7 @@ configuration.
 | `issuerSecret.name` | `nats-auth-callout-issuer` | string, non-empty | the Secret holding the issuer nkey account seed (`SA…`); the estate creates it |
 | `issuerSecret.key` | `seed` | string, non-empty | the key in that Secret; it reaches the container as `NATS_ISSUER_SEED` from a `secretKeyRef` |
 | `projectAccounts` | `[]` | list of strings | namespaces that map 1:1 to a NATS account of the same name; joined with commas into `NATS_PROJECT_ACCOUNTS` |
+| `serviceAccountAccounts` | `[]` | list of `{namespace, serviceAccount, account}` | ServiceAccounts mapped to an account of their own ahead of the namespace rule, for several deployments sharing one namespace; rendered as `NATS_SERVICE_ACCOUNT_ACCOUNTS` (`<namespace>/<serviceAccount>=<account>`, comma-separated) only when non-empty. A ServiceAccount listed twice fails the render; `account` is letters, digits, `-` and `_`, and not `AUTH`. See [the mapping rule](#the-mapping-rule) |
 | `tokenAudiences` | `[nats]` | list of strings, at least one | the TokenReview audiences; a client's ServiceAccount token must be projected with one of them. Joined into `NATS_TOKEN_AUDIENCE`. See [audiences](#audiences) |
 | `serviceAccount.annotations` | `{}` | map of strings | on the ServiceAccount; TokenReview itself needs no cloud identity |
 | `deploymentAnnotations` | `{}` | map of strings | on the Deployment's metadata, for a GitOps health exemption while the broker and the responder resolve their start order (see [adoption.md](adoption.md#install-order)) |
@@ -94,6 +95,7 @@ Everything is environment:
 | `NATS_AUTH_USER` | no | | with `NATS_AUTH_PASSWORD`, replaces the default nkey login with user/password for a broker that authenticates the AUTH account that way. Set both or neither |
 | `NATS_AUTH_PASSWORD` | no | | pairs with `NATS_AUTH_USER` |
 | `NATS_PROJECT_ACCOUNTS` | no | empty | comma-separated namespaces, each mapped to the NATS account of the same name; blanks are trimmed |
+| `NATS_SERVICE_ACCOUNT_ACCOUNTS` | no | empty | comma-separated `<namespace>/<serviceaccount>=<account>` entries, matched before the namespace rule. A malformed entry, a ServiceAccount listed twice, the account `AUTH`, an account the namespace rule gives to a different namespace, or one account named by entries of two namespaces is refused at start |
 | `NATS_TOKEN_AUDIENCE` | yes | | comma-separated TokenReview audiences; a token must carry one of them. An empty list is refused at start, because Kubernetes reads an empty `audiences` as "the API server's own audiences", not "no restriction" |
 | `NATS_HEALTH_ADDR` | no | `:8080` | the `/healthz` and `/readyz` listen address. If the listener cannot start the process exits: running without probes would disable the one safety net the probes are |
 
@@ -125,7 +127,8 @@ For each request on `$SYS.REQ.USER.AUTH` (queue group
    authenticated.
 3. The username `system:serviceaccount:<namespace>:<name>` is split;
    anything else is denied.
-4. The namespace maps to an account (next section) or is denied.
+4. The ServiceAccount, or else its namespace, maps to an account (next
+   section) or is denied.
 5. The user JWT: name `<namespace>/<name>`, audience the account,
    `pub`/`sub` allow `>` (full access inside the account: the account
    boundary is the isolation), expiry the token's `exp` capped at one
@@ -150,6 +153,32 @@ Every accepted namespace maps to the account **of the same name**:
 The broker's `accounts` block must carry an account for every namespace
 the rule accepts, or the client is placed into an account the broker
 does not have.
+
+#### Several accounts in one namespace
+
+A namespace maps to one account. Where several deployments share a
+namespace and each needs an account of its own, list their
+ServiceAccounts in `serviceAccountAccounts` (`NATS_SERVICE_ACCOUNT_ACCOUNTS`):
+a listed ServiceAccount maps to the account it names, checked **before**
+the namespace rule; every ServiceAccount not listed keeps the namespace's
+account (or is denied, as before, when the namespace has none). The
+identity is the one TokenReview verified, so a deployment selects its
+account by the ServiceAccount its pods run as; no client-side setting is
+involved.
+
+List the ServiceAccount NACK presents for the account
+([nats-projects](../README.md#nats-projects) `serviceAccount` of the row)
+as well as the workload ServiceAccounts. The broker's `accounts` block
+carries each named account; `projectAccounts` does not, because it lists
+namespaces and a namespace of that name would receive the same account.
+
+The responder refuses to start when an entry would reach into another
+tenant's account (an account the namespace rule gives to a different
+namespace) or when entries of two namespaces name one account, so an
+account an entry creates belongs to exactly one namespace. Within that
+namespace, whoever may run a pod as a listed ServiceAccount gets its
+account: the boundary between deployments sharing a namespace is the
+namespace's own RBAC on ServiceAccounts and pods, not a NATS one.
 
 ### Audiences
 

@@ -31,4 +31,16 @@ syncWave: null
 #   projects:
 #     - name: shop                      # the namespace, and the account
 #       labels: {example.com/project: shop}
+#
+# Several deployments sharing one namespace, each with an account of its
+# own: a row names the account and, in `namespace`, the namespace it lives
+# in. Its ServiceAccount and token Secret must then differ from the other
+# rows' in that namespace (the render fails otherwise), and the auth
+# callout must map that ServiceAccount to the account
+# (nats-auth-callout `serviceAccountAccounts`):
+#
+#     - name: shop-preview-a            # the account
+#       namespace: shop                 # default: name
+#       serviceAccount: nack-preview-a  # default: serviceAccount above
+#       tokenSecret: nack-preview-a-nats-token   # default: tokenSecret above
 projects: []
