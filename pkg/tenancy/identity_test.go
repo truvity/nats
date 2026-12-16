@@ -34,6 +34,34 @@ func TestIdentitiesAreOnePerServiceAccountInTheProjectsAccount(t *testing.T) {
 	}
 }
 
+func TestIdentitiesBothFormsMapEachServiceAccountInBothForms(t *testing.T) {
+	publish := []string{"urls.created"}
+	got := tenancy.IdentitiesBothForms("shop", "env.example.internal", "east", []string{"api", "worker"}, publish)
+
+	want := []string{
+		"spiffe://env.example.internal/ns/shop/sa/api",
+		"spiffe://env.example.internal/k8s/east/ns/shop/sa/api",
+		"spiffe://env.example.internal/ns/shop/sa/worker",
+		"spiffe://env.example.internal/k8s/east/ns/shop/sa/worker",
+	}
+
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %d rows", got, len(want))
+	}
+
+	for i, id := range want {
+		if got[i].SPIFFEID != id || got[i].Account != "shop" || !slices.Equal(got[i].Publish, publish) {
+			t.Errorf("row %d: got %+v, want %s in shop publishing %v", i, got[i], id, publish)
+		}
+	}
+
+	got[1].Publish[0] = "changed"
+
+	if got[0].Publish[0] != "urls.created" || publish[0] != "urls.created" {
+		t.Error("the rows share a publish slice")
+	}
+}
+
 func TestValidateClient(t *testing.T) {
 	ok := func(sa, publish []string) {
 		t.Helper()

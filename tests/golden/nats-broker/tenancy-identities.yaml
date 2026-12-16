@@ -71,6 +71,21 @@ data:
                 }
               },
               "user": "spiffe://trust.example/ns/tenant-a/sa/events"
+            },
+            {
+              "permissions": {
+                "publish": {
+                  "allow": [
+                    "tenant-a.events.created"
+                  ]
+                },
+                "subscribe": {
+                  "allow": [
+                    "_INBOX.>"
+                  ]
+                }
+              },
+              "user": "spiffe://trust.example/k8s/east/ns/tenant-a/sa/events"
             }
           ]
         },
@@ -84,7 +99,8 @@ data:
           "account": "AUTH",
           "auth_users": [
             "UEXAMPLEUSERKEYEXAMPLEUSERKEYEXAMPLEUSERKEYEXAMPLEUSERKEYEXAMPLE",
-            "spiffe://trust.example/ns/tenant-a/sa/events"
+            "spiffe://trust.example/ns/tenant-a/sa/events",
+            "spiffe://trust.example/k8s/east/ns/tenant-a/sa/events"
           ],
           "issuer": "AEXAMPLEISSUERKEYEXAMPLEISSUERKEYEXAMPLEISSUERKEYEXAMPLEISSUERKEXX"
         }

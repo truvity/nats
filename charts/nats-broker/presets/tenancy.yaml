@@ -20,7 +20,7 @@
 #     (`serviceAccountAccounts`) is listed here and NOT in `projectAccounts`.
 #   identities:                       # optional: client-certificate users
 #     - account: <one of accounts>
-#       spiffeId: spiffe://<trust domain>/ns/<ns>/sa/<sa>
+#       spiffeId: spiffe://<trust domain>/ns/<ns>/sa/<sa>   # or .../k8s/<cluster>/ns/<ns>/sa/<sa>
 #       publish: [subject, ...]       # the exact subjects it may publish
 #     When any is given: the client port also speaks TLS (`allow_non_tls`
 #     keeps the plaintext path, so token clients are unaffected), a TLS

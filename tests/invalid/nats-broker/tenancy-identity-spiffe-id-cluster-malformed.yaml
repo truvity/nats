@@ -1,0 +1,6 @@
+global:
+  tenancy:
+    identities:
+      - account: shop
+        spiffeId: spiffe://env.example.internal/k8s/East_1/ns/shop/sa/api
+        publish: ["shop.created"]
