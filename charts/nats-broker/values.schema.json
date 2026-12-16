@@ -33,8 +33,8 @@
                   },
                   "spiffeId": {
                     "type": "string",
-                    "pattern": "^spiffe://[^/\\s]+/ns/[a-z0-9]([-a-z0-9]*[a-z0-9])?/sa/[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
-                    "description": "spiffe://<trust domain>/ns/<namespace>/sa/<ServiceAccount>, the shape the broker maps a certificate by."
+                    "pattern": "^spiffe://[^/\\s]+(/k8s/[a-z0-9]([-a-z0-9]*[a-z0-9])?)?/ns/[a-z0-9]([-a-z0-9]*[a-z0-9])?/sa/[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                    "description": "spiffe://<trust domain>/ns/<namespace>/sa/<ServiceAccount>, or the cluster-qualified spiffe://<trust domain>/k8s/<cluster>/ns/<namespace>/sa/<ServiceAccount>: the exact URI the broker maps a certificate by. A certificate in either form is a separate row; list both while certificates move between them."
                   },
                   "publish": {
                     "type": "array",

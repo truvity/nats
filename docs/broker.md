@@ -97,7 +97,11 @@ The `accounts` list is the same list the callout is given as
 TLS (`allow_non_tls` keeps the plaintext path), a TLS client must present a
 certificate chaining to `clientCA`, its URI SAN is mapped to the user, and
 that user may publish exactly the listed subjects and subscribe only to the
-reply inbox. Every mapped user is exempt from the callout. Do not use the
+reply inbox. The URI is matched exactly, so a `spiffeId` is either the short
+form or the cluster-qualified one
+(`spiffe://<trust domain>/k8s/<cluster>/ns/<ns>/sa/<sa>`); while certificates
+move from one form to the other, list a row for each
+(`tenancy.IdentitiesBothForms`). Every mapped user is exempt from the callout. Do not use the
 preset on a broker without a callout: it renders `authorization`.
 
 ## Network policy and the NACK janitor

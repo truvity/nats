@@ -13,6 +13,10 @@ global:
         spiffeId: spiffe://trust.example/ns/tenant-a/sa/events
         publish:
           - tenant-a.events.created
+      - account: tenant-a
+        spiffeId: spiffe://trust.example/k8s/east/ns/tenant-a/sa/events
+        publish:
+          - tenant-a.events.created
     clientCA:
       configMapName: identity-ca
       key: identity-ca.pem

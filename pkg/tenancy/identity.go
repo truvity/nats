@@ -24,7 +24,8 @@ type Identity struct {
 	// named for the namespace (the callout's 1:1 rule).
 	Account string `json:"account"`
 	// SPIFFEID is the certificate URI the broker maps, and the NATS user's name:
-	// spiffe://<trust domain>/ns/<account>/sa/<service account>.
+	// spiffe://<trust domain>/ns/<account>/sa/<service account>, or the
+	// cluster-qualified spiffe://<trust domain>/k8s/<cluster>/ns/<account>/sa/<service account>.
 	SPIFFEID string `json:"spiffeId"`
 	// Publish is the exact subjects the user may publish.
 	Publish []string `json:"publish"`
@@ -52,6 +53,33 @@ func Identities(account, trustDomain string, serviceAccounts, publish []string) 
 			SPIFFEID: transport.SpiffeID(trustDomain, account, sa),
 			Publish:  append([]string(nil), publish...),
 		})
+	}
+
+	return out
+}
+
+// IdentitiesBothForms are the rows of [Identities] for both forms of each
+// ServiceAccount's SPIFFE ID: the short one, and right after it the
+// cluster-qualified one (transport.SpiffeIDK8s) of the cluster the broker serves.
+// The broker maps a certificate by its exact URI, so a certificate in either form
+// is the same user with the same permissions. It is for the time a platform moves
+// its certificates to the cluster-qualified form: until every workload's
+// certificate carries the new form, both have to map.
+func IdentitiesBothForms(account, trustDomain, cluster string, serviceAccounts, publish []string) []Identity {
+	out := make([]Identity, 0, 2*len(serviceAccounts))
+
+	for _, sa := range serviceAccounts {
+		out = append(out,
+			Identity{
+				Account:  account,
+				SPIFFEID: transport.SpiffeID(trustDomain, account, sa),
+				Publish:  append([]string(nil), publish...),
+			},
+			Identity{
+				Account:  account,
+				SPIFFEID: transport.SpiffeIDK8s(trustDomain, cluster, account, sa),
+				Publish:  append([]string(nil), publish...),
+			})
 	}
 
 	return out
