@@ -5,6 +5,10 @@ heading here is a patch cut automatically for dependency bumps alone; its
 GitHub Release lists them. The chart and the image are released together
 at every version.
 
+## v1.11.1
+
+- Dependency updates.
+
 ## v1.11.0
 
 - **A client identity's SPIFFE ID may be cluster-qualified.** `global.tenancy.identities[].spiffeId` accepts `spiffe://<trust domain>/k8s/<cluster>/ns/<namespace>/sa/<ServiceAccount>` as well as the short form. The broker maps a certificate by its exact URI, so each form is its own row; list both while a platform moves its certificates to the new form. `tenancy.IdentitiesBothForms(account, trustDomain, cluster, ...)` builds the rows for both, short then long, with the same permissions; `tenancy.Identities` is unchanged and still builds the short form only. Requires `github.com/truvity/policy` v1.60.0 (`transport.SpiffeIDK8s`). An existing values file renders byte-for-byte the same.
