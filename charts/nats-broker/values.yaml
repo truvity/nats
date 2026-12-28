@@ -169,6 +169,10 @@ networkPolicy:
   # -- The kube-apiserver's addresses, for the NACK policy (the same two
   # CIDRs as `dns.cidrs`, for the same reason).
   apiServerCIDRs: []
+  # -- The kube-apiserver's port, for the NACK policy. Set it where the
+  # cluster serves another one, or where the policy agent sees the port
+  # behind the Service (often 6443).
+  apiServerPort: 443
   nack:
     # -- Also render the NACK controller's policy: egress to the brokers,
     # the API server and DNS.

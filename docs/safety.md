@@ -36,6 +36,7 @@ quietly stop working.
 | an unknown key under `networkPolicy` | `networkPolicy.ingress`, which the policy has no rule for; it is egress-only |
 | `networkPolicy.enabled` not a boolean | `enabled: "false"`, which Go templates treat as true |
 | `networkPolicy.natsPodSelector` or `dnsNamespaceSelector` with a non-string value; `apiServerCIDRs` or `dnsCIDRs` not a list of strings | a selector or `ipBlock` the API server rejects |
+| `networkPolicy.apiServerPort` not an integer from 1 to 65535 | a port the API server rejects |
 
 Strictness stops where Kubernetes' own fields begin: `resources` and
 `tolerations` are passed through unchecked, and the API server
@@ -168,6 +169,14 @@ neither `dnsCIDRs` nor `dnsNamespaceSelector` to anywhere on 53. The
 policy still blocks everything else, so the responder keeps working,
 but it is looser than it reads. Supply the cluster's CIDRs, or leave
 the policy disabled and write one the estate owns.
+
+### An empty account list is not refused at render time
+
+`projectAccounts` and `serviceAccountAccounts` may both be empty: the
+[mapping rule](reference.md#the-mapping-rule) still admits `emp-<slug>`,
+`ci-<org>-<repo>` and `ci` namespaces. An installation that only forgot
+the lists refuses every other token, so the responder logs one warning
+at start-up, `no account is listed: …`.
 
 ### The NetworkPolicy reaches the broker in one namespace only
 
