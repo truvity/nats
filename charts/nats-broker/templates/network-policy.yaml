@@ -99,7 +99,7 @@ spec:
     - to:
         {{- include "nats-broker.np.to" (dict "cidrs" $np.apiServerCIDRs) | nindent 8 }}
       ports:
-        - port: 443
+        - port: {{ $np.apiServerPort }}
           protocol: TCP
     - to:
         {{- include "nats-broker.np.to" (dict "selector" $np.dns.namespaceSelector "cidrs" $np.dns.cidrs) | nindent 8 }}

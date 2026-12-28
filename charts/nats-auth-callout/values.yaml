@@ -73,5 +73,8 @@ networkPolicy:
   natsPodSelector:
     app.kubernetes.io/name: nats
   apiServerCIDRs: []
+  # The API server's port. Set it where the cluster serves another one, or
+  # where the policy agent sees the port behind the Service (often 6443).
+  apiServerPort: 443
   dnsCIDRs: []
   dnsNamespaceSelector: {}

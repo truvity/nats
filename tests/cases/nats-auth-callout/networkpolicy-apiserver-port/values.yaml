@@ -1,0 +1,10 @@
+# A cluster whose API server is reached on another port, and a resolver
+# selected by its namespace alone (no dnsCIDRs).
+natsURL: nats://nats.example.internal:4222
+networkPolicy:
+  enabled: true
+  apiServerCIDRs:
+    - 10.0.0.0/24
+  apiServerPort: 6443
+  dnsNamespaceSelector:
+    kubernetes.io/metadata.name: kube-system

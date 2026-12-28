@@ -5,6 +5,11 @@ heading here is a patch cut automatically for dependency bumps alone; its
 GitHub Release lists them. The chart and the image are released together
 at every version.
 
+## v1.12.0
+
+- **The API server's port is a value**, `networkPolicy.apiServerPort` in `nats-auth-callout` and in `nats-broker` (the NACK policy), default `443`, for a cluster with another API port, or a policy agent that matches the port behind the Service (often 6443). An existing values file renders byte-for-byte the same.
+- **The responder warns at start-up when `projectAccounts` and `serviceAccountAccounts` are both empty.** Who is admitted does not change.
+
 ## v1.11.0
 
 - **A client identity's SPIFFE ID may be cluster-qualified.** `global.tenancy.identities[].spiffeId` accepts `spiffe://<trust domain>/k8s/<cluster>/ns/<namespace>/sa/<ServiceAccount>` as well as the short form. The broker maps a certificate by its exact URI, so each form is its own row; list both while a platform moves its certificates to the new form. `tenancy.IdentitiesBothForms(account, trustDomain, cluster, ...)` builds the rows for both, short then long, with the same permissions; `tenancy.Identities` is unchanged and still builds the short form only. Requires `github.com/truvity/policy` v1.60.0 (`transport.SpiffeIDK8s`). An existing values file renders byte-for-byte the same.

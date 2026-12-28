@@ -28,7 +28,7 @@ spec:
             cidr: {{ . }}
         {{- end }}
       ports:
-        - port: 443
+        - port: {{ .Values.networkPolicy.apiServerPort }}
           protocol: TCP
     - to:
         {{- with .Values.networkPolicy.dnsNamespaceSelector }}

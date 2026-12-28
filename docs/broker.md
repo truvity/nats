@@ -112,8 +112,9 @@ Two more objects the chart templates itself, both opt-in and off by default
 * `networkPolicy.enabled`: clients on 4222, routes on 6222, an optional
   scraper on 7777 (`networkPolicy.metricsFrom`), egress to the brokers and DNS;
   with `networkPolicy.nack.enabled` also the NACK controller's policy
-  (brokers, API server, DNS). DNS and the API server are CIDR-shaped, because
-  the cluster resolver and the API server's ClusterIP are not pod-backed.
+  (brokers, API server on `networkPolicy.apiServerPort`, default 443, DNS).
+  DNS and the API server are CIDR-shaped, because the cluster resolver and the
+  API server's ClusterIP are not pod-backed.
 * `janitor.enabled`: a CronJob that deletes NACK Stream and Consumer
   resources that have been Errored for more than `janitor.errorAfterSeconds`
   (NACK never requeues them), with its ClusterRole. `janitor.image` is required.

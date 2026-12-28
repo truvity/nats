@@ -1,0 +1,2 @@
+networkPolicy:
+  apiServerPort: 0

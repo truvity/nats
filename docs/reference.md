@@ -36,7 +36,8 @@ configuration.
 | `resources` | requests `cpu: 10m`, `memory: 32Mi`; limit `memory: 64Mi` | object | passed through |
 | `networkPolicy.enabled` | `false` | boolean | renders the egress-only NetworkPolicy below |
 | `networkPolicy.natsPodSelector` | `app.kubernetes.io/name: nats` | map of strings | pod labels of the broker, matched **in the responder's namespace only** (a podSelector without a namespaceSelector) |
-| `networkPolicy.apiServerCIDRs` | `[]` | list of strings | CIDRs the API server is reached at, for TokenReview on 443/TCP |
+| `networkPolicy.apiServerCIDRs` | `[]` | list of strings | CIDRs the API server is reached at, for TokenReview |
+| `networkPolicy.apiServerPort` | `443` | integer, 1 to 65535 | the API server's TCP port in that rule |
 | `networkPolicy.dnsCIDRs` | `[]` | list of strings | CIDRs the resolver is reached at, 53/UDP and 53/TCP |
 | `networkPolicy.dnsNamespaceSelector` | `{}` | map of strings | labels of the namespace the resolver pods run in, as an alternative or addition to `dnsCIDRs` |
 
@@ -66,7 +67,7 @@ section), and the pod spec carries what the table lists.
   filesystem, `RuntimeDefault` seccomp, no privilege escalation, every
   capability dropped.
 - **NetworkPolicy (when enabled):** egress only. Three rules: 4222/TCP
-  to the pods `natsPodSelector` matches; 443/TCP to `apiServerCIDRs`;
+  to the pods `natsPodSelector` matches; `apiServerPort`/TCP to `apiServerCIDRs`;
   53/UDP and 53/TCP to `dnsNamespaceSelector` and `dnsCIDRs`. A rule
   whose destination list is empty matches every destination on that
   port, so the policy is only as tight as the CIDRs given to it; see

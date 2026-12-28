@@ -61,6 +61,7 @@
         "enabled": { "type": "boolean" },
         "natsPodSelector": { "type": "object", "additionalProperties": { "type": "string" } },
         "apiServerCIDRs": { "type": "array", "items": { "type": "string" } },
+        "apiServerPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "dnsCIDRs": { "type": "array", "items": { "type": "string" } },
         "dnsNamespaceSelector": { "type": "object", "additionalProperties": { "type": "string" } }
       }

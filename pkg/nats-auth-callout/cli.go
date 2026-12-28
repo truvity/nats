@@ -123,6 +123,7 @@ func run(args []string, version, gitCommit string, newReviewer func() (TokenRevi
 		slog.Int("project_accounts", len(cfg.ProjectAccounts)),
 		slog.Int("service_account_accounts", len(cfg.ServiceAccountAccounts)),
 	)
+	warnIfNoAccountListed(ctx, logger, cfg)
 
 	login, err := loginOption(cfg)
 	if err != nil {
@@ -207,6 +208,21 @@ func run(args []string, version, gitCommit string, newReviewer func() (TokenRevi
 	logger.InfoContext(ctx, "shutdown complete")
 
 	return 0
+}
+
+// warnIfNoAccountListed says at start-up that both account lists are empty.
+// Otherwise an installation that forgot them looks, per request, like one
+// that is being sent bad tokens. It changes no decision: the namespace rule
+// still admits the namespaces it admits without a list.
+func warnIfNoAccountListed(ctx context.Context, logger *slog.Logger, cfg *Config) {
+	if len(cfg.ProjectAccounts) > 0 || len(cfg.ServiceAccountAccounts) > 0 {
+		return
+	}
+
+	logger.WarnContext(ctx, "no account is listed: every token will be refused, "+
+		"except from namespaces named emp-<slug>, ci-<org>-<repo> or ci",
+		slog.String("set", envProjectAccounts+" or "+envServiceAccountAccounts),
+	)
 }
 
 // loginOption picks the service's own broker login: the user/password

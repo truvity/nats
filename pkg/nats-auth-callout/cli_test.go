@@ -1,6 +1,10 @@
 package natsauthcallout
 
 import (
+	"bytes"
+	"context"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/nats-io/nkeys"
@@ -60,6 +64,43 @@ func TestLoginOptionPrefersUserPasswordOverride(t *testing.T) {
 
 	if opt == nil {
 		t.Fatal("expected a nats.Option, got nil")
+	}
+}
+
+func TestWarnIfNoAccountListed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cfg  Config
+		warn bool
+	}{
+		"nothing listed": {cfg: Config{}, warn: true},
+		"empty lists": {
+			cfg:  Config{ProjectAccounts: map[string]struct{}{}, ServiceAccountAccounts: map[string]string{}},
+			warn: true,
+		},
+		"a project account": {cfg: Config{ProjectAccounts: map[string]struct{}{"shop": {}}}},
+		"a serviceaccount account": {
+			cfg: Config{ServiceAccountAccounts: map[string]string{"shop/app": "shop-app"}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+
+			warnIfNoAccountListed(context.Background(), slog.New(slog.NewJSONHandler(&out, nil)), &tc.cfg)
+
+			if !tc.warn {
+				if out.Len() != 0 {
+					t.Fatalf("want no log line, got %s", out.String())
+				}
+
+				return
+			}
+
+			line := out.String()
+			if strings.Count(line, "\n") != 1 || !strings.Contains(line, `"level":"WARN"`) ||
+				!strings.Contains(line, "no account is listed") || !strings.Contains(line, envProjectAccounts) {
+				t.Fatalf("want one warning naming %s, got %q", envProjectAccounts, line)
+			}
+		})
 	}
 }
 
